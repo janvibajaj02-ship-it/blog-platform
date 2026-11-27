@@ -78,6 +78,6 @@ The API health check is `http://localhost:5000/api/health`.
 - Contact-form messages are stored in MongoDB and can be reviewed in the administrator dashboard; they are not automatically emailed.
 - Registration does not require email verification. Google sign-in still requires Google to provide a verified email address. SMTP is needed only for password-reset emails.
 - The admin seed creates an account only if `ADMIN_EMAIL` does not already exist. Existing accounts are not automatically promoted.
-- This repository has not been published or deployed. Do not treat the local development setup as production-ready.
+- This source repository is public on GitHub, but the application has not been deployed. Do not treat the local development setup as production-ready.
 - Production deployment, domain-specific Vercel/Render rewrites, staging automation, and performance/Lighthouse scores still require a real deployment URL and provider configuration. Do not deploy until the production environment variables and MongoDB/Cloudinary access rules are reviewed.
 - Never commit `.env` files, API keys, database credentials, or SMTP passwords.
