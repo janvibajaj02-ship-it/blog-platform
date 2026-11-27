@@ -8,7 +8,7 @@ The Thought Journal is a MERN blog and reading platform built with React, Expres
 - In-app notifications for admin review requests, author approval/rejection results, and newly approved stories from followed authors; unread counts and read-state controls appear in the navbar.
 - Story discovery with search, built-in and author-defined blog types, homepage and Explore filters, pagination, and popular/latest sorting.
 - Public category and tag pages, durable story slugs, featured-story sorting, publish timestamps, reading-time estimates, and article table of contents.
-- Author dashboard for drafts, Markdown editing/preview, automatic draft saving, cover images, engagement statistics, and submissions for administrator approval.
+- Author dashboard for drafts, Markdown editing/preview, automatic draft saving, cover images, engagement statistics, approval submissions, and scheduled publication after administrator approval.
 - Bulk author actions for submitting or deleting selected stories; administrators can approve/reject stories and comments, and feature approved stories.
 - Authors can choose a suggested category or enter their own blog type; published types become available in Explore filters.
 - Google sign-in and sign-up use verified OAuth accounts; public Google sign-up can create Reader or Author accounts, never Admin accounts.

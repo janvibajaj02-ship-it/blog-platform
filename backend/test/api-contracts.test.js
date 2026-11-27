@@ -16,6 +16,7 @@ const adminRoutes = require('../routes/admin');
 const userRoutes = require('../routes/users');
 const uploadRoutes = require('../routes/uploads');
 const notificationRoutes = require('../routes/notifications');
+const { publishScheduledBlogs } = require('../utils/publish-scheduled-blogs');
 
 async function requestApi(path, method = 'GET', body, extraHeaders = {}) {
   const app = express();
@@ -409,6 +410,170 @@ test('readers can follow and unfollow active authors', async () => {
     Follow.updateOne = originalFollowUpdateOne;
     Follow.exists = originalFollowExists;
     Follow.deleteOne = originalFollowDeleteOne;
+  }
+});
+
+test('scheduled submissions reject times that are not in the future', async () => {
+  const originalSecret = process.env.JWT_SECRET;
+  const originalUserFindById = User.findById;
+  const originalBlogCreate = Blog.create;
+  const secret = 'test-secret-for-scheduled-submit';
+  const authorId = '012345678901234567890142';
+  process.env.JWT_SECRET = secret;
+  User.findById = async () => ({
+    _id: authorId,
+    name: 'Test Author',
+    role: 'author',
+    accountStatus: 'active',
+    sessionVersion: 0
+  });
+  Blog.create = async () => {
+    throw new Error('Past scheduled time should be rejected before creating a story');
+  };
+  try {
+    const token = jwt.sign({ id: authorId, sessionVersion: 0 }, secret);
+    const response = await requestApi('/api/blogs', 'POST', {
+      title: 'Scheduled Story',
+      description: 'A story for later',
+      content: '# Story',
+      status: 'published',
+      scheduledAt: '2020-01-01T00:00:00.000Z'
+    }, { Authorization: `Bearer ${token}` });
+    assert.equal(response.status, 400);
+    assert.match(response.body.message, /future/);
+  } finally {
+    if (originalSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = originalSecret;
+    User.findById = originalUserFindById;
+    Blog.create = originalBlogCreate;
+  }
+});
+
+test('admin approval leaves a future scheduled story private until its publish time', async () => {
+  const originalSecret = process.env.JWT_SECRET;
+  const originalUserFindById = User.findById;
+  const originalBlogFindById = Blog.findById;
+  const originalNotificationCreate = Notification.create;
+  const originalFollowFind = Follow.find;
+  const secret = 'test-secret-for-scheduled-approval';
+  const adminId = '012345678901234567890143';
+  const authorId = '012345678901234567890144';
+  const blogId = '012345678901234567890145';
+  const notifications = [];
+  const blog = {
+    _id: blogId,
+    title: 'Future Story',
+    author: authorId,
+    status: 'published',
+    approvalStatus: 'pending',
+    scheduledAt: new Date(Date.now() + 60 * 60 * 1000),
+    publishedAt: null,
+    async save() { this.saved = true; }
+  };
+  process.env.JWT_SECRET = secret;
+  User.findById = async () => ({
+    _id: adminId,
+    name: 'Admin Reviewer',
+    role: 'admin',
+    accountStatus: 'active',
+    sessionVersion: 0
+  });
+  Blog.findById = async () => blog;
+  Notification.create = async notification => {
+    notifications.push(notification);
+    return notification;
+  };
+  Follow.find = () => {
+    throw new Error('Followers must not be notified before publication');
+  };
+  try {
+    const token = jwt.sign({ id: adminId, sessionVersion: 0 }, secret);
+    const response = await requestApi(`/api/admin/blogs/${blogId}/approve`, 'PUT', {}, {
+      Authorization: `Bearer ${token}`
+    });
+    assert.equal(response.status, 200);
+    assert.equal(blog.status, 'scheduled');
+    assert.equal(blog.approvalStatus, 'approved');
+    assert.equal(blog.publishedAt, null);
+    assert.equal(response.body.message, 'Blog approved and scheduled');
+    assert.equal(notifications.length, 1);
+    assert.match(notifications[0].message, /scheduled for publication/);
+  } finally {
+    if (originalSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = originalSecret;
+    User.findById = originalUserFindById;
+    Blog.findById = originalBlogFindById;
+    Notification.create = originalNotificationCreate;
+    Follow.find = originalFollowFind;
+  }
+});
+
+test('scheduled publisher publishes due approved stories once and alerts followers', async () => {
+  const originalBlogFind = Blog.find;
+  const originalBlogFindOneAndUpdate = Blog.findOneAndUpdate;
+  const originalFollowFind = Follow.find;
+  const originalUserFind = User.find;
+  const originalNotificationInsertMany = Notification.insertMany;
+  const now = new Date('2026-11-28T12:00:00.000Z');
+  const authorId = '012345678901234567890146';
+  const readerId = '012345678901234567890147';
+  const blogId = '012345678901234567890148';
+  let scheduled = true;
+  let publishedAt;
+  let insertedNotifications = [];
+  Blog.find = filter => {
+    assert.equal(filter.status, 'scheduled');
+    assert.equal(filter.approvalStatus, 'approved');
+    assert.equal(filter.scheduledAt.$lte, now);
+    return { select: async () => scheduled ? [{ _id: blogId, title: 'Due Story', author: authorId }] : [] };
+  };
+  Blog.findOneAndUpdate = async (filter, update, options) => {
+    assert.deepEqual(filter, {
+      _id: blogId,
+      status: 'scheduled',
+      approvalStatus: 'approved',
+      scheduledAt: { $lte: now }
+    });
+    assert.deepEqual(update, {
+      $set: { status: 'published', publishedAt: now },
+      $unset: { scheduledAt: 1 }
+    });
+    assert.equal(options.new, true);
+    if (!scheduled) return null;
+    scheduled = false;
+    publishedAt = update.$set.publishedAt;
+    return { _id: blogId, title: 'Due Story', author: authorId };
+  };
+  Follow.find = filter => {
+    assert.deepEqual(filter, { author: authorId });
+    return { select: async () => [{ follower: readerId }] };
+  };
+  User.find = filter => {
+    assert.deepEqual(filter, {
+      _id: { $in: [readerId] },
+      role: 'reader',
+      accountStatus: 'active'
+    });
+    return { select: async () => [{ _id: readerId }] };
+  };
+  Notification.insertMany = async notifications => {
+    insertedNotifications = notifications;
+    return notifications;
+  };
+  try {
+    assert.equal(await publishScheduledBlogs(now), 1);
+    assert.equal(publishedAt, now);
+    assert.equal(insertedNotifications.length, 1);
+    assert.equal(insertedNotifications[0].recipient, readerId);
+    assert.equal(insertedNotifications[0].type, 'new_story');
+    assert.equal(await publishScheduledBlogs(now), 0);
+    assert.equal(insertedNotifications.length, 1);
+  } finally {
+    Blog.find = originalBlogFind;
+    Blog.findOneAndUpdate = originalBlogFindOneAndUpdate;
+    Follow.find = originalFollowFind;
+    User.find = originalUserFind;
+    Notification.insertMany = originalNotificationInsertMany;
   }
 });
 

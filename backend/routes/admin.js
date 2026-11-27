@@ -85,28 +85,30 @@ router.put('/blogs/:id/approve', async (req, res) => {
   if (!validId(req.params.id, res, 'blog')) return;
   const blog = await Blog.findById(req.params.id);
   if (!blog) return res.status(404).json({ message: 'Blog not found' });
-  const alreadyApproved = blog.status === 'published' && blog.approvalStatus === 'approved';
+  const alreadyApproved = ['published', 'scheduled'].includes(blog.status) && blog.approvalStatus === 'approved';
+  const publishLater = blog.scheduledAt && blog.scheduledAt > new Date();
   blog.approvalStatus = 'approved';
-  blog.status = 'published';
-  blog.publishedAt = new Date();
+  blog.status = publishLater ? 'scheduled' : 'published';
+  blog.publishedAt = publishLater ? null : new Date();
   await blog.save();
   if (!alreadyApproved) {
-    await Promise.all([
-      createNotificationForUser(blog.author, {
-        type: 'story_approved',
-        title: 'Your story was approved',
-        message: `Your story "${blog.title}" was approved by ${req.user.name}, an admin.`,
-        blog: blog._id
-      }),
-      createNotificationsForFollowers(blog.author, {
+    const notifications = [createNotificationForUser(blog.author, {
+      type: 'story_approved',
+      title: 'Your story was approved',
+      message: `Your story "${blog.title}" was approved by ${req.user.name}, an admin.${publishLater ? ' It is scheduled for publication.' : ''}`,
+      blog: blog._id
+    })];
+    if (!publishLater) {
+      notifications.push(createNotificationsForFollowers(blog.author, {
         type: 'new_story',
         title: 'New story published',
         message: `"${blog.title}" is now available to read.`,
         blog: blog._id
-      })
-    ]);
+      }));
+    }
+    await Promise.all(notifications);
   }
-  res.json({ blog, message: 'Blog approved and published' });
+  res.json({ blog, message: publishLater ? 'Blog approved and scheduled' : 'Blog approved and published' });
 });
 
 router.put('/blogs/:id/reject', async (req, res) => {

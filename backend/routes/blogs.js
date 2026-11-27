@@ -55,6 +55,24 @@ function makeSlug(title, id) {
   return `${base}-${id.toString()}`;
 }
 
+function parseScheduledAt(value, res, requireFuture = false) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string') {
+    res.status(400).json({ message: 'Scheduled publication time must be a date string' });
+    return false;
+  }
+  const scheduledAt = new Date(value);
+  if (Number.isNaN(scheduledAt.getTime())) {
+    res.status(400).json({ message: 'Scheduled publication time is invalid' });
+    return false;
+  }
+  if (requireFuture && scheduledAt <= new Date()) {
+    res.status(400).json({ message: 'Scheduled publication time must be in the future' });
+    return false;
+  }
+  return scheduledAt;
+}
+
 function decodeOptionalToken(token) {
   if (!token) return null;
   if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET is required');
@@ -108,6 +126,7 @@ router.get('/mine', protect, authorize('author', 'admin'), async (req, res, next
       publishedBlogs: blogs.filter(blog => blog.status === 'published' && blog.approvalStatus === 'approved').length,
       draftBlogs: blogs.filter(blog => blog.status === 'draft').length,
       pendingApproval: blogs.filter(blog => blog.status === 'published' && blog.approvalStatus === 'pending').length,
+      scheduledBlogs: blogs.filter(blog => blog.status === 'scheduled' && blog.approvalStatus === 'approved').length,
       totalViews: blogs.reduce((sum, blog) => sum + blog.views, 0),
       totalLikes,
       totalComments
@@ -230,11 +249,13 @@ router.get('/:id/related', async (req, res, next) => {
 
 router.post('/', protect, authorize('author', 'admin'), async (req, res, next) => {
   try {
-    const { title, description, content, coverImage = '', coverImagePublicId = '', category = 'General', tags = [], status = 'draft' } = req.body || {};
+    const { title, description, content, coverImage = '', coverImagePublicId = '', category = 'General', tags = [], status = 'draft', scheduledAt = null } = req.body || {};
     if (![title, description, content].every(value => typeof value === 'string' && value.trim())) {
       return res.status(400).json({ message: 'Title, description and content are required' });
     }
     if (!['draft', 'published'].includes(status)) return res.status(400).json({ message: 'Invalid blog status' });
+    const parsedScheduledAt = parseScheduledAt(scheduledAt, res, status === 'published');
+    if (parsedScheduledAt === false) return;
     if (typeof category !== 'string' || !category.trim() || category.trim().length > 80 ||
       typeof coverImage !== 'string' || coverImage.length > 2048 ||
       typeof coverImagePublicId !== 'string' || coverImagePublicId.length > 200) {
@@ -254,7 +275,8 @@ router.post('/', protect, authorize('author', 'admin'), async (req, res, next) =
       slug: makeSlug(title, blogId),
       author: req.user._id,
       status,
-      approvalStatus: status === 'published' ? 'pending' : 'pending'
+      approvalStatus: 'pending',
+      scheduledAt: parsedScheduledAt
     });
     if (status === 'published') {
       await createNotificationsForRole('admin', {
@@ -264,7 +286,9 @@ router.post('/', protect, authorize('author', 'admin'), async (req, res, next) =
         blog: blog._id
       });
     }
-    res.status(201).json({ blog, message: status === 'published' ? 'Submitted for admin approval' : 'Draft saved' });
+    res.status(201).json({ blog, message: status === 'published'
+      ? (parsedScheduledAt ? 'Submitted for approval and scheduled' : 'Submitted for admin approval')
+      : 'Draft saved' });
   } catch (error) { next(error); }
 });
 
@@ -277,9 +301,12 @@ router.post('/bulk', protect, authorize('author', 'admin'), async (req, res, nex
       return res.status(400).json({ message: 'Select between 1 and 100 unique valid stories' });
     }
     if (!['submit', 'delete'].includes(action)) return res.status(400).json({ message: 'Action must be submit or delete' });
-    const blogs = await Blog.find({ _id: { $in: ids }, author: req.user._id }).select('_id title status approvalStatus');
+    const blogs = await Blog.find({ _id: { $in: ids }, author: req.user._id }).select('_id title status approvalStatus scheduledAt');
     if (blogs.length !== ids.length) return res.status(403).json({ message: 'You can only manage your own stories' });
     if (action === 'submit') {
+      if (blogs.some(blog => blog.scheduledAt && blog.scheduledAt <= new Date())) {
+        return res.status(400).json({ message: 'Update past scheduled times before submitting stories' });
+      }
       const submittedBlogs = blogs.filter(blog => blog.status !== 'published' || blog.approvalStatus !== 'pending');
       await Blog.updateMany(
         { _id: { $in: ids }, author: req.user._id },
@@ -315,11 +342,28 @@ router.put('/:id', protect, async (req, res, next) => {
     if (!blog) return res.status(404).json({ message: 'Blog not found' });
     if (req.user.role !== 'admin' && blog.author.toString() !== req.user._id.toString()) return res.status(403).json({ message: 'You can only edit your own blog' });
     const wasPendingReview = blog.status === 'published' && blog.approvalStatus === 'pending';
-    const allowedFields = ['title', 'description', 'content', 'coverImage', 'coverImagePublicId', 'category', 'tags', 'status'];
+    const allowedFields = ['title', 'description', 'content', 'coverImage', 'coverImagePublicId', 'category', 'tags', 'status', 'scheduledAt'];
     for (const field of allowedFields) {
-      if (body[field] !== undefined && field !== 'tags' && typeof body[field] !== 'string') {
+      if (body[field] !== undefined && !['tags', 'scheduledAt'].includes(field) && typeof body[field] !== 'string') {
         return res.status(400).json({ message: `${field} must be a string` });
       }
+    }
+    if (body.status !== undefined && !['draft', 'published'].includes(body.status)) {
+      return res.status(400).json({ message: 'Invalid blog status' });
+    }
+    const scheduleInput = body.scheduledAt !== undefined ? body.scheduledAt : blog.scheduledAt;
+    const requireFutureSchedule = Boolean(scheduleInput) &&
+      (body.status === 'published' || (blog.status === 'scheduled' && body.scheduledAt !== undefined));
+    const parsedScheduledAt = body.scheduledAt === undefined
+      ? blog.scheduledAt
+      : parseScheduledAt(body.scheduledAt, res, requireFutureSchedule);
+    if (parsedScheduledAt === false) return;
+    if (blog.status === 'scheduled' && body.scheduledAt !== undefined &&
+      !parsedScheduledAt && body.status === undefined) {
+      return res.status(400).json({ message: 'Submit the story as a draft or for approval to remove its schedule' });
+    }
+    if (body.scheduledAt === undefined && requireFutureSchedule && parsedScheduledAt <= new Date()) {
+      return res.status(400).json({ message: 'Scheduled publication time must be in the future' });
     }
     if (body.coverImagePublicId !== undefined && body.coverImagePublicId.length > 200) {
       return res.status(400).json({ message: 'Cloudinary public ID is too long' });
@@ -332,8 +376,9 @@ router.put('/:id', protect, async (req, res, next) => {
       return res.status(400).json({ message: 'Blog type must be between 1 and 80 characters' });
     }
     for (const field of allowedFields) {
-      if (body[field] !== undefined) blog[field] = body[field];
+      if (body[field] !== undefined && field !== 'scheduledAt') blog[field] = body[field];
     }
+    if (body.scheduledAt !== undefined) blog.scheduledAt = parsedScheduledAt;
     if (blog.status === 'published' && req.user.role !== 'admin') {
       blog.approvalStatus = 'pending';
       blog.publishedAt = null;

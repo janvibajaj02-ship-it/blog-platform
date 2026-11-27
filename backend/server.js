@@ -20,6 +20,7 @@ const seoRoutes = require('./routes/seo');
 const notificationRoutes = require('./routes/notifications');
 const User = require('./models/User');
 const Comment = require('./models/Comment');
+const { startScheduledPublishing } = require('./utils/publish-scheduled-blogs');
 
 const app = express();
 
@@ -93,6 +94,7 @@ async function start() {
   );
   if (legacyComments.modifiedCount) console.log(`Preserved ${legacyComments.modifiedCount} existing approved comments`);
   await seedAdmin();
+  startScheduledPublishing();
   const port = process.env.PORT || 5000;
   app.listen(port, () => console.log(`The Thought Journal API running on port ${port}`));
 }

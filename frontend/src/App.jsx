@@ -12,6 +12,19 @@ const api = axios.create({
 });
 const currentYear = new Date().getFullYear();
 
+function toLocalDateTimeInput(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function toScheduledAtIso(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
 function usePageMetadata({ title, description, image = '', canonicalUrl, type = 'website', publishedAt = '' }) {
   useEffect(() => {
     document.title = title || 'The Thought Journal';
@@ -726,7 +739,7 @@ function AuthorProfile({ user }) {
 }
 
 function AuthorDashboard() {
-  const [form, setForm] = useState({ title: '', description: '', content: '', category: 'General', tags: '', coverImage: '', coverImagePublicId: '' });
+  const [form, setForm] = useState({ title: '', description: '', content: '', category: 'General', tags: '', coverImage: '', coverImagePublicId: '', scheduledAt: '' });
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('success');
   const [stats, setStats] = useState(null);
@@ -777,7 +790,7 @@ function AuthorDashboard() {
       setAutoSaving(true);
       setAutoSaveStatus('Saving draft...');
       const targetId = editingId || draftId;
-      const payload = { ...snapshot, tags: snapshot.tags.split(',').map(tag => tag.trim()).filter(Boolean), status: 'draft' };
+      const payload = { ...snapshot, tags: snapshot.tags.split(',').map(tag => tag.trim()).filter(Boolean), status: 'draft', scheduledAt: toScheduledAtIso(snapshot.scheduledAt) };
       try {
         const { data } = targetId
           ? await api.put(`/blogs/${targetId}`, payload)
@@ -806,7 +819,7 @@ function AuthorDashboard() {
     setAutoSaveStatus('Changes will auto-save when required fields are filled.');
   };
   const resetForm = () => {
-    setForm({ title: '', description: '', content: '', category: categories[0]?.name || 'General', tags: '', coverImage: '', coverImagePublicId: '' });
+    setForm({ title: '', description: '', content: '', category: categories[0]?.name || 'General', tags: '', coverImage: '', coverImagePublicId: '', scheduledAt: '' });
     setEditingId(null);
     setDraftId(null);
     setEditingStatus(null);
@@ -825,14 +838,22 @@ function AuthorDashboard() {
     const payload = {
       ...form,
       tags: form.tags.split(',').map(tag => tag.trim()).filter(Boolean),
+      scheduledAt: toScheduledAtIso(form.scheduledAt),
       status
     };
+    if (status === 'published' && payload.scheduledAt && new Date(payload.scheduledAt) <= new Date()) {
+      setMessage('Choose a future date and time for scheduled publishing.');
+      setMessageType('error');
+      return;
+    }
     try {
       const targetId = editingId || draftId;
       const { data } = targetId
         ? await api.put(`/blogs/${targetId}`, payload)
         : await api.post('/blogs', payload);
-      setMessage(status === 'published' ? 'Story submitted for admin approval' : (data.message || 'Draft saved'));
+      setMessage(status === 'published'
+        ? (payload.scheduledAt ? 'Story submitted for approval and scheduled' : 'Story submitted for admin approval')
+        : (data.message || 'Draft saved'));
       setMessageType('success');
       resetForm();
       loadBlogs();
@@ -854,7 +875,8 @@ function AuthorDashboard() {
       category: blog.category,
       tags: (blog.tags || []).join(', '),
       coverImage: blog.coverImage || '',
-      coverImagePublicId: blog.coverImagePublicId || ''
+      coverImagePublicId: blog.coverImagePublicId || '',
+      scheduledAt: toLocalDateTimeInput(blog.scheduledAt)
     });
     setPreview(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -929,6 +951,10 @@ function AuthorDashboard() {
           <small>Choose a suggestion or enter your own type.</small>
         </label>
         <input value={form.tags} onChange={event => updateForm('tags', event.target.value)} placeholder="Tags, separated by commas" />
+        <label className="editor-field">Schedule publication (optional)
+          <input type="datetime-local" value={form.scheduledAt} onChange={event => updateForm('scheduledAt', event.target.value)} />
+          <small>Admin approval is still required. The story becomes public at this time after approval.</small>
+        </label>
         <label className="upload-field">Cover image (JPG, PNG or WebP, max 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadCover} /></label>
         {form.coverImage && <img className="cover-preview" src={form.coverImage} alt="Selected cover" />}
         <textarea value={form.content} onChange={event => updateForm('content', event.target.value)} placeholder="Write in Markdown: use # for headings, **bold**, *italic*, or - for lists." required />
@@ -941,7 +967,7 @@ function AuthorDashboard() {
         </div>
       </form>
       {preview && <article className="article-preview"><span className="category">{form.category}</span><h2>{form.title || 'Your story title'}</h2><p>{form.description || 'Your short description will appear here.'}</p>{form.coverImage && <img src={form.coverImage} alt="" />}<Suspense fallback={<p>Loading Markdown preview...</p>}><MarkdownContent content={form.content || 'Your story preview will appear here.'} /></Suspense></article>}
-      <section className="management-section"><h2>My stories</h2>{blogs.length ? <><div className="bulk-actions"><label><input type="checkbox" checked={selectedBlogIds.length === blogs.length} onChange={toggleAllBlogs} /> Select all</label><button className="button button-ghost" disabled={!selectedBlogIds.length || autoSaving} onClick={() => applyBulkAction('submit')}>Submit selected for approval</button><button className="button button-danger" disabled={!selectedBlogIds.length || autoSaving} onClick={() => applyBulkAction('delete')}>Delete selected</button><span>{selectedBlogIds.length} selected</span></div><div className="data-table"><div className="table-row table-head story-row"><span>Select</span><strong>Title</strong><strong>Status</strong><strong>Actions</strong></div>{blogs.map(blog => <div className="table-row story-row" key={blog._id}><label aria-label={`Select ${blog.title}`}><input type="checkbox" checked={selectedBlogIds.includes(blog._id)} onChange={() => toggleBlogSelection(blog._id)} /></label><span>{blog.title}</span><span>{blog.status} · {blog.approvalStatus}{blog.publishedAt && <small>Published {new Date(blog.publishedAt).toLocaleDateString()}</small>}</span><span><button className="table-button" onClick={() => edit(blog)}>Edit</button>{blog.status !== 'published' && <button className="table-button" onClick={() => publishExisting(blog)}>Publish</button>}<button className="table-button danger" onClick={() => remove(blog)}>Delete</button></span></div>)}</div></> : <p className="empty">You have not created any stories yet.</p>}</section>
+      <section className="management-section"><h2>My stories</h2>{blogs.length ? <><div className="bulk-actions"><label><input type="checkbox" checked={selectedBlogIds.length === blogs.length} onChange={toggleAllBlogs} /> Select all</label><button className="button button-ghost" disabled={!selectedBlogIds.length || autoSaving} onClick={() => applyBulkAction('submit')}>Submit selected for approval</button><button className="button button-danger" disabled={!selectedBlogIds.length || autoSaving} onClick={() => applyBulkAction('delete')}>Delete selected</button><span>{selectedBlogIds.length} selected</span></div><div className="data-table"><div className="table-row table-head story-row"><span>Select</span><strong>Title</strong><strong>Status</strong><strong>Actions</strong></div>{blogs.map(blog => <div className="table-row story-row" key={blog._id}><label aria-label={`Select ${blog.title}`}><input type="checkbox" checked={selectedBlogIds.includes(blog._id)} onChange={() => toggleBlogSelection(blog._id)} /></label><span>{blog.title}</span><span>{blog.status} · {blog.approvalStatus}{blog.scheduledAt && blog.status === 'scheduled' && <small>Scheduled {new Date(blog.scheduledAt).toLocaleString()}</small>}{blog.publishedAt && <small>Published {new Date(blog.publishedAt).toLocaleDateString()}</small>}</span><span><button className="table-button" onClick={() => edit(blog)}>Edit</button>{(blog.status === 'draft' || blog.approvalStatus === 'rejected') && <button className="table-button" onClick={() => publishExisting(blog)}>Submit for approval</button>}<button className="table-button danger" onClick={() => remove(blog)}>Delete</button></span></div>)}</div></> : <p className="empty">You have not created any stories yet.</p>}</section>
     </main>
   );
 }

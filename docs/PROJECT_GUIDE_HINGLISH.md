@@ -45,12 +45,14 @@ npm run lint --prefix frontend
 ## 4. Roles aur auth flow
 
 - **Reader:** stories read/search karta hai; login ke baad like, comment, reply aur bookmark kar sakta hai.
-- **Author:** Reader features ke saath apni stories create/edit/delete karta hai, Education, Travel, Technology jaise suggested blog types select karta hai ya custom type enter karta hai, drafts save/auto-save karta hai aur approval ke liye submit karta hai. Home aur Explore par type filter available hai.
+- **Author:** Reader features ke saath apni stories create/edit/delete karta hai, Education, Travel, Technology jaise suggested blog types select karta hai ya custom type enter karta hai, drafts save/auto-save karta hai aur approval ke liye submit karta hai. Optional local date/time dene par admin approval ke baad story schedule hoti hai; admin approval schedule ke baad mile to story turant public hoti hai.
 - **Admin:** configured backend account se login karke users, roles, blogs, comments aur categories manage karta hai.
 
 Registration par password bcrypt se hash hota hai. Login ke baad JWT `HttpOnly` cookie mein rakha jata hai; JavaScript `localStorage` mein token nahi rakhta. Har protected API token ke saath current MongoDB user/role bhi verify karti hai.
 
-Navbar notification inbox mein admins ko author story review submit kare to alert milta hai; approve hone par author ko admin ke naam ke saath approval alert aur us author ko follow karne wale active readers ko new-story alert milta hai. Rejected story par author ko rejection alert milta hai. Readers public author profile se follow/unfollow kar sakte hain aur Reader dashboard mein apni followed authors list manage kar sakte hain. Users sirf apni notifications dekh aur read-mark kar sakte hain; unread count har 30 seconds mein refresh hota hai. Profile photo upload/save karne ke baad navbar avatar update hota hai.
+Navbar notification inbox mein admins ko author story review submit kare to alert milta hai; approve hone par author ko admin ke naam ke saath approval alert aur us author ko follow karne wale active readers ko story public hone par new-story alert milta hai. Rejected story par author ko rejection alert milta hai. Readers public author profile se follow/unfollow kar sakte hain aur Reader dashboard mein apni followed authors list manage kar sakte hain. Users sirf apni notifications dekh aur read-mark kar sakte hain; unread count har 30 seconds mein refresh hota hai. Profile photo upload/save karne ke baad navbar avatar update hota hai.
+
+Scheduled stories `scheduled` state mein private rehti hain. Backend startup par aur har 30 seconds mein due, admin-approved stories check karta hai; due time par story public hoti hai aur followers ko notification milti hai. Schedule input browser ke local time zone mein hai, database mein UTC date store hoti hai.
 
 Google sign-in ke liye OAuth client configuration zaroori hai. Google se naya account Reader ya Author ban sakta hai, Admin nahi; existing email/password account ko Google se automatically link nahi kiya jata. Google-only account profile se local password set kar sakta hai.
 
@@ -72,7 +74,7 @@ SMTP missing ho to API `503` return karti hai; jhootha success nahi dikhaya jata
 - **User:** name, unique username/email, optional bcrypt password (Google-only accounts), optional Google subject ID, role, profile image, bio, accepted terms time, account status, session version, reset-token hash/expiry, timestamps.
 - **Notification:** recipient, notification type/title/message, related story, read state, timestamps.
 - **Follow:** reader follower aur author references, timestamps; reader/author pair unique hota hai.
-- **Blog:** title, unique slug, description, Markdown content, cover image URL, author-selected category/blog type, tags, author reference, draft/published state, approval state, views, timestamps.
+- **Blog:** title, unique slug, description, Markdown content, cover image URL, author-selected category/blog type, tags, author reference, draft/published/scheduled state, approval state, scheduled and published times, views, timestamps.
 - **Comment:** blog/user references, text, optional parent comment (reply), timestamps.
 - **Like / Bookmark:** user aur blog references; compound unique index duplicate records rokta hai.
 - **Category:** unique category name aur optional description.
@@ -112,7 +114,7 @@ Image files MongoDB mein nahi rakhe jate; upload Cloudinary par hota hai, aur UR
 | GET | `/blogs/:id/related` | Similar stories |
 | GET | `/blogs/:id/engagement` | Like/comment counts aur current user's state |
 | GET | `/blogs/mine` | Author dashboard stories aur stats |
-| POST/PUT/DELETE | `/blogs` or `/blogs/:id` | Author/Admin story lifecycle |
+| POST/PUT/DELETE | `/blogs` or `/blogs/:id` | Author/Admin story lifecycle; optional ISO `scheduledAt`; future schedule requires admin approval |
 | POST/DELETE | `/blogs/:id/like` | Protected like/unlike |
 | GET | `/comments/:blogId` | Public story comments |
 | POST | `/comments` | Protected comment/reply; body mein `blogId`, `text`, optional `parentComment` |
