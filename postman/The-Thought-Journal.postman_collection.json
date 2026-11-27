@@ -1,0 +1,531 @@
+{
+  "info": {
+    "_postman_id": "88da13c4-8ad6-4f4a-9b82-aef950b87f27",
+    "name": "The Thought Journal API",
+    "description": "Local API requests for the main reader, author, admin, and account flows. Import into Postman and set the variables before use. Postman keeps the HTTP-only auth cookie in its cookie jar.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health and public reading",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/health"
+          }
+        },
+        {
+          "name": "List published blogs",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/blogs?search=&category=&sort=latest&page=1&limit=12"
+          }
+        },
+        {
+          "name": "List categories",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/blogs/categories"
+          }
+        },
+        {
+          "name": "Get blog details",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/blogs/{{blog_id}}"
+          }
+        },
+        {
+          "name": "Get blog engagement",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/blogs/{{blog_id}}/engagement"
+          }
+        },
+        {
+          "name": "Get related blogs",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/blogs/{{blog_id}}/related"
+          }
+        },
+        {
+          "name": "Search users (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/users?search={{user_search}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Register reader (unique test account)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const stamp = Date.now();",
+                  "pm.collectionVariables.set('reader_username', `reader_${stamp}`);",
+                  "pm.collectionVariables.set('reader_email', `reader_${stamp}@example.test`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Reader\",\n  \"username\": \"{{reader_username}}\",\n  \"email\": \"{{reader_email}}\",\n  \"password\": \"{{test_password}}\",\n  \"confirmPassword\": \"{{test_password}}\",\n  \"role\": \"reader\",\n  \"acceptedTerms\": true\n}"
+            },
+            "url": "{{base_url}}/auth/register"
+          }
+        },
+        {
+          "name": "Login reader",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{reader_email}}\",\n  \"password\": \"{{test_password}}\",\n  \"selectedRole\": \"reader\",\n  \"rememberMe\": false\n}"
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "Current session",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/auth/me"
+          }
+        },
+        {
+          "name": "Logout current session",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/logout"
+          }
+        },
+        {
+          "name": "Logout all devices (authenticated)",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/auth/logout-all"
+          }
+        },
+        {
+          "name": "Forgot password (SMTP required)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{reader_email}}\"\n}"
+            },
+            "url": "{{base_url}}/auth/forgot-password"
+          }
+        },
+        {
+          "name": "Reset password (paste token from email)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{reset_token}}\",\n  \"password\": \"{{new_password}}\",\n  \"confirmPassword\": \"{{new_password}}\"\n}"
+            },
+            "url": "{{base_url}}/auth/reset-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Author and blog management",
+      "item": [
+        {
+          "name": "Login author (use a registered author account)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{author_email}}\",\n  \"password\": \"{{author_password}}\",\n  \"selectedRole\": \"author\",\n  \"rememberMe\": false\n}"
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "My author dashboard data",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/blogs/mine"
+          }
+        },
+        {
+          "name": "Create draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman draft {{run_id}}\",\n  \"description\": \"A test draft created from Postman.\",\n  \"content\": \"# Draft\\n\\nThis draft is not publicly visible.\",\n  \"category\": \"General\",\n  \"tags\": [\"postman\", \"test\"],\n  \"status\": \"draft\"\n}"
+            },
+            "url": "{{base_url}}/blogs"
+          }
+        },
+        {
+          "name": "Submit blog for approval",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"published\"\n}"
+            },
+            "url": "{{base_url}}/blogs/{{blog_id}}"
+          }
+        },
+        {
+          "name": "Delete own test blog",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/blogs/{{blog_id}}"
+          }
+        },
+        {
+          "name": "Upload image (choose image in Postman form-data)",
+          "request": {
+            "method": "POST",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{base_url}}/uploads"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reader engagement",
+      "item": [
+        {
+          "name": "Read comments",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/comments/{{blog_id}}"
+          }
+        },
+        {
+          "name": "Create comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"blogId\": \"{{blog_id}}\",\n  \"text\": \"A thoughtful Postman test comment.\"\n}"
+            },
+            "url": "{{base_url}}/comments"
+          }
+        },
+        {
+          "name": "Reply to comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"blogId\": \"{{blog_id}}\",\n  \"parentComment\": \"{{comment_id}}\",\n  \"text\": \"A reply for the test comment.\"\n}"
+            },
+            "url": "{{base_url}}/comments"
+          }
+        },
+        {
+          "name": "Like blog",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/blogs/{{blog_id}}/like"
+          }
+        },
+        {
+          "name": "Unlike blog",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/blogs/{{blog_id}}/like"
+          }
+        },
+        {
+          "name": "Bookmark blog",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/bookmarks/{{blog_id}}"
+          }
+        },
+        {
+          "name": "List bookmarks",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/bookmarks"
+          }
+        },
+        {
+          "name": "Remove bookmark",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/bookmarks/{{blog_id}}"
+          }
+        },
+        {
+          "name": "Reading history",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/users/reading-history"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin and categories",
+      "item": [
+        {
+          "name": "Login admin (credentials must be configured privately)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\",\n  \"selectedRole\": \"admin\",\n  \"rememberMe\": false\n}"
+            },
+            "url": "{{base_url}}/auth/login"
+          }
+        },
+        {
+          "name": "Admin dashboard statistics",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/dashboard"
+          }
+        },
+        {
+          "name": "List users",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/users"
+          }
+        },
+        {
+          "name": "Approve blog",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/admin/blogs/{{blog_id}}/approve"
+          }
+        },
+        {
+          "name": "Reject blog",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/admin/blogs/{{blog_id}}/reject"
+          }
+        },
+        {
+          "name": "Create category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman {{run_id}}\",\n  \"description\": \"Temporary test category\"\n}"
+            },
+            "url": "{{base_url}}/admin/categories"
+          }
+        },
+        {
+          "name": "List admin comments",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/admin/comments"
+          }
+        },
+        {
+          "name": "Delete test comment",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/comments/{{comment_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profile and contact",
+      "item": [
+        {
+          "name": "Get own profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/users/profile"
+          }
+        },
+        {
+          "name": "Update own profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Updated through the Postman test collection.\"\n}"
+            },
+            "url": "{{base_url}}/users/profile"
+          }
+        },
+        {
+          "name": "Contact form validation (intentionally invalid)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{base_url}}/contact"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000/api"
+    },
+    {
+      "key": "test_password",
+      "value": "ReplaceWithStrongPass123!"
+    },
+    {
+      "key": "reader_email",
+      "value": ""
+    },
+    {
+      "key": "reader_username",
+      "value": ""
+    },
+    {
+      "key": "author_email",
+      "value": ""
+    },
+    {
+      "key": "author_password",
+      "value": ""
+    },
+    {
+      "key": "admin_email",
+      "value": ""
+    },
+    {
+      "key": "admin_password",
+      "value": ""
+    },
+    {
+      "key": "blog_id",
+      "value": ""
+    },
+    {
+      "key": "comment_id",
+      "value": ""
+    },
+    {
+      "key": "reset_token",
+      "value": ""
+    },
+    {
+      "key": "new_password",
+      "value": ""
+    },
+    {
+      "key": "run_id",
+      "value": "manual"
+    },
+    {
+      "key": "user_search",
+      "value": ""
+    }
+  ]
+}
