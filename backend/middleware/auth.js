@@ -8,7 +8,7 @@ exports.protect = async (req, res, next) => {
   try {
     decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch {
-    return res.status(401).json({ message: 'Invalid or expired session' });
+    return res.status(401).json({ message: 'Invalid or expired sessions' });
   }
   const user = await User.findById(decoded.id);
   if (!user || user.accountStatus !== 'active' || (decoded.sessionVersion || 0) !== (user.sessionVersion || 0)) {
