@@ -826,6 +826,7 @@ function AuthorDashboard() {
   const [stats, setStats] = useState(null);
   const [blogs, setBlogs] = useState([]);
   const [blogStatusFilter, setBlogStatusFilter] = useState('all');
+  const [blogSearchTerm, setBlogSearchTerm] = useState('');
   const [categories, setCategories] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [draftId, setDraftId] = useState(null);
@@ -1004,13 +1005,16 @@ function AuthorDashboard() {
       ? current.filter(selectedId => selectedId !== blogId)
       : [...current, blogId]);
   };
+  const normalizedBlogSearch = blogSearchTerm.trim().toLowerCase();
   const filteredBlogs = blogs.filter(blog => {
-    if (blogStatusFilter === 'draft') return blog.status === 'draft';
-    if (blogStatusFilter === 'pending') return blog.status !== 'draft' && blog.approvalStatus === 'pending';
-    if (blogStatusFilter === 'published') return blog.status === 'published' && blog.approvalStatus === 'approved';
-    if (blogStatusFilter === 'scheduled') return blog.status === 'scheduled';
-    if (blogStatusFilter === 'rejected') return blog.approvalStatus === 'rejected';
-    return true;
+    const matchesStatus = blogStatusFilter === 'all'
+      || (blogStatusFilter === 'draft' && blog.status === 'draft')
+      || (blogStatusFilter === 'pending' && blog.status !== 'draft' && blog.approvalStatus === 'pending')
+      || (blogStatusFilter === 'published' && blog.status === 'published' && blog.approvalStatus === 'approved')
+      || (blogStatusFilter === 'scheduled' && blog.status === 'scheduled')
+      || (blogStatusFilter === 'rejected' && blog.approvalStatus === 'rejected');
+    const searchableText = [blog.title, blog.description, ...(blog.tags || [])].join(' ').toLowerCase();
+    return matchesStatus && searchableText.includes(normalizedBlogSearch);
   });
   const filteredBlogIds = filteredBlogs.map(blog => blog._id);
   const allFilteredSelected = filteredBlogIds.length > 0 && filteredBlogIds.every(blogId => selectedBlogIds.includes(blogId));
@@ -1070,16 +1074,19 @@ function AuthorDashboard() {
       <section className="management-section">
         <h2>My stories</h2>
         {blogs.length ? <>
-          <label className="story-status-filter">Filter stories
-            <select value={blogStatusFilter} onChange={event => { setBlogStatusFilter(event.target.value); setSelectedBlogIds([]); }}>
-              <option value="all">All stories</option>
-              <option value="draft">Drafts</option>
-              <option value="pending">Pending review</option>
-              <option value="published">Published</option>
-              <option value="scheduled">Scheduled</option>
-              <option value="rejected">Rejected</option>
-            </select>
-          </label>
+          <div className="author-story-filters">
+            <label className="search-box author-story-search"><Search size={16} aria-hidden="true" /><input value={blogSearchTerm} onChange={event => { setBlogSearchTerm(event.target.value); setSelectedBlogIds([]); }} placeholder="Search your stories" aria-label="Search stories by title, description, or tag" /></label>
+            <label className="story-status-filter">Filter stories
+              <select value={blogStatusFilter} onChange={event => { setBlogStatusFilter(event.target.value); setSelectedBlogIds([]); }}>
+                <option value="all">All stories</option>
+                <option value="draft">Drafts</option>
+                <option value="pending">Pending review</option>
+                <option value="published">Published</option>
+                <option value="scheduled">Scheduled</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </label>
+          </div>
           <div className="bulk-actions">
             <label><input type="checkbox" checked={allFilteredSelected} onChange={toggleAllBlogs} disabled={!filteredBlogs.length} /> Select visible</label>
             <button className="button button-ghost" disabled={!selectedBlogIds.length || autoSaving} onClick={() => applyBulkAction('submit')}>Submit selected for approval</button>
@@ -1437,6 +1444,7 @@ function Bookmarks() {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [sortOrder, setSortOrder] = useState('newest');
   useEffect(() => {
     api.get('/bookmarks')
       .then(({ data }) => setBlogs(data.bookmarks))
@@ -1448,6 +1456,12 @@ function Bookmarks() {
     const matchesCategory = categoryFilter === 'all' || blog.category === categoryFilter;
     const searchableText = [blog.title, blog.description, blog.category, ...(blog.tags || [])].join(' ').toLowerCase();
     return matchesCategory && searchableText.includes(normalizedSearch);
+  });
+  const sortedBlogs = [...filteredBlogs].sort((left, right) => {
+    if (sortOrder === 'title') return (left.title || '').localeCompare(right.title || '');
+    const leftDate = new Date(left.publishedAt || left.createdAt || 0).getTime();
+    const rightDate = new Date(right.publishedAt || right.createdAt || 0).getTime();
+    return sortOrder === 'oldest' ? leftDate - rightDate : rightDate - leftDate;
   });
   return (
     <main className="page-shell">
@@ -1462,10 +1476,15 @@ function Bookmarks() {
                 <option value="all">All categories</option>
                 {categories.map(category => <option key={category} value={category}>{category}</option>)}
               </select>
+              <select value={sortOrder} onChange={event => setSortOrder(event.target.value)} aria-label="Sort bookmarked stories">
+                <option value="newest">Newest published</option>
+                <option value="oldest">Oldest published</option>
+                <option value="title">Title A-Z</option>
+              </select>
             </div>
             <p className="bookmark-result-count">{filteredBlogs.length} of {blogs.length} saved stories</p>
             {filteredBlogs.length
-              ? <div className="blog-grid">{filteredBlogs.map(blog => <BlogCard key={blog._id} blog={blog} />)}</div>
+              ? <div className="blog-grid">{sortedBlogs.map(blog => <BlogCard key={blog._id} blog={blog} />)}</div>
               : <p className="empty">No saved stories match your search and category.</p>}
           </>
           : <p className="empty">You haven't bookmarked any blogs yet.</p>}
@@ -1476,12 +1495,42 @@ function Bookmarks() {
 function ReadingHistory() {
   const [blogs, setBlogs] = useState([]);
   const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   useEffect(() => {
     api.get('/users/reading-history')
       .then(({ data }) => setBlogs(data.history))
       .catch(requestError => setError(requestError.response?.data?.message || 'Unable to load reading history'));
   }, []);
-  return <main className="page-shell"><div className="page-heading"><span className="eyebrow">RECENTLY READ</span><h1>Reading history</h1></div>{error ? <div className="notice error">{error}</div> : blogs.length ? <div className="blog-grid">{blogs.map(blog => <BlogCard key={blog._id} blog={blog} />)}</div> : <p className="empty">No reading history yet.</p>}</main>;
+  const categories = [...new Set(blogs.map(blog => blog.category).filter(Boolean))].sort((left, right) => left.localeCompare(right));
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  const filteredBlogs = blogs.filter(blog => {
+    const matchesCategory = categoryFilter === 'all' || blog.category === categoryFilter;
+    const searchableText = [blog.title, blog.description, blog.category, ...(blog.tags || [])].join(' ').toLowerCase();
+    return matchesCategory && searchableText.includes(normalizedSearch);
+  });
+  return (
+    <main className="page-shell">
+      <div className="page-heading"><span className="eyebrow">RECENTLY READ</span><h1>Reading history</h1></div>
+      {error
+        ? <div className="notice error">{error}</div>
+        : blogs.length
+          ? <>
+            <div className="filter-bar history-filters">
+              <label className="search-box"><Search size={16} aria-hidden="true" /><input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Search reading history" aria-label="Search reading history" /></label>
+              <select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} aria-label="Filter reading history by category">
+                <option value="all">All categories</option>
+                {categories.map(category => <option key={category} value={category}>{category}</option>)}
+              </select>
+            </div>
+            <p className="bookmark-result-count">{filteredBlogs.length} of {blogs.length} stories</p>
+            {filteredBlogs.length
+              ? <div className="blog-grid">{filteredBlogs.map(blog => <BlogCard key={blog._id} blog={blog} />)}</div>
+              : <p className="empty">No reading history matches your search and category.</p>}
+          </>
+          : <p className="empty">No reading history yet.</p>}
+    </main>
+  );
 }
 
 function ChangePassword({ user, setUser }) {

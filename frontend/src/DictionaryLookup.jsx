@@ -98,6 +98,15 @@ export default function DictionaryLookup({ word = '', searchable = false, onClos
 
   useEffect(() => () => controller.current?.abort(), []);
 
+  useEffect(() => {
+    if (!onClose) return undefined;
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [onClose]);
+
   return (
     <aside className={`dictionary-panel${onClose ? ' reader-dictionary' : ''}`} aria-label="Dictionary lookup">
       <div className="dictionary-header">

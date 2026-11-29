@@ -621,6 +621,22 @@ select:focus-visible {
   padding: 0 12px;
 }
 
+.author-story-filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+}
+
+.author-story-filters .author-story-search {
+  max-width: 520px;
+  margin: 0;
+}
+
+.author-story-filters .story-status-filter {
+  margin: 0;
+}
+
 .reading-progress {
   position: fixed;
   z-index: 110;
@@ -681,5 +697,16 @@ select:focus-visible {
   .back-to-top {
     right: 16px;
     bottom: 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  .author-story-filters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .author-story-filters .author-story-search {
+    max-width: none;
   }
 }
