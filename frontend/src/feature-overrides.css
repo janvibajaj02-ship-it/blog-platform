@@ -543,3 +543,14 @@ select:focus-visible {
   outline: 3px solid #87502f;
   outline-offset: 3px;
 }
+
+.comment-character-count {
+  align-self: flex-end;
+  color: #59665d;
+  font-size: 12px;
+}
+
+.comment-character-count.at-limit {
+  color: #9c3434;
+  font-weight: 700;
+}

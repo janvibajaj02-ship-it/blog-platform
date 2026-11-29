@@ -12,6 +12,7 @@ const api = axios.create({
   withCredentials: true
 });
 const currentYear = new Date().getFullYear();
+const MAX_COMMENT_LENGTH = 1000;
 
 function toLocalDateTimeInput(value) {
   if (!value) return '';
@@ -577,6 +578,10 @@ function BlogDetails({ user }) {
   const submitComment = async (e, parentComment = null) => {
     e.preventDefault();
     if (!text.trim()) return;
+    if (text.length > MAX_COMMENT_LENGTH) {
+      setError(`Comments can be up to ${MAX_COMMENT_LENGTH} characters.`);
+      return;
+    }
     try {
       await api.post('/comments', { blogId: blog._id, text, parentComment });
       setText('');
@@ -617,6 +622,10 @@ function BlogDetails({ user }) {
   const canManage = comment => user && (user.role === 'admin' || user.id === comment.user?._id);
   const saveCommentEdit = async (event, commentId) => {
     event.preventDefault();
+    if (editing.text.length > MAX_COMMENT_LENGTH) {
+      setError(`Comments can be up to ${MAX_COMMENT_LENGTH} characters.`);
+      return;
+    }
     try {
       await api.put(`/comments/${commentId}`, { text: editing.text });
       setEditing(null);
@@ -653,9 +662,9 @@ function BlogDetails({ user }) {
     const replies = comments.filter(reply => reply.parentComment === comment._id);
     return <div className={depth ? 'comment-reply' : 'comment'} key={comment._id} style={depth ? { marginLeft: `${Math.min(depth * 18, 72)}px` } : undefined}>
       {editing?._id === comment._id
-        ? <form onSubmit={event => saveCommentEdit(event, comment._id)}><textarea value={editing.text} onChange={event => setEditing({ ...editing, text: event.target.value })} /><button className="table-button">Save</button><button type="button" className="table-button" onClick={() => setEditing(null)}>Cancel</button></form>
+        ? <form onSubmit={event => saveCommentEdit(event, comment._id)}><textarea value={editing.text} maxLength={MAX_COMMENT_LENGTH} onChange={event => setEditing({ ...editing, text: event.target.value })} /><small className={`comment-character-count${editing.text.length >= MAX_COMMENT_LENGTH ? ' at-limit' : ''}`}>{editing.text.length}/{MAX_COMMENT_LENGTH} characters</small><button className="table-button">Save</button><button type="button" className="table-button" onClick={() => setEditing(null)}>Cancel</button></form>
         : <><strong>{comment.user?.name}</strong><p>{comment.text}</p>{canManage(comment) && <><button className="table-button" onClick={() => setEditing({ _id: comment._id, text: comment.text })}>Edit</button><button className="table-button danger" onClick={() => deleteComment(comment)}>Delete</button></>}<button className="table-button" onClick={() => { setReplyTo(comment._id); setText(''); }}>Reply</button></>}
-      {replyTo === comment._id && <form className="reply-form" onSubmit={event => submitComment(event, comment._id)}><textarea value={text} onChange={event => setText(event.target.value)} placeholder={`Reply to ${comment.user?.name || 'reader'}...`} /><button className="button button-primary">Post reply</button><button type="button" className="table-button" onClick={() => setReplyTo(null)}>Cancel</button></form>}
+      {replyTo === comment._id && <form className="reply-form" onSubmit={event => submitComment(event, comment._id)}><textarea value={text} maxLength={MAX_COMMENT_LENGTH} onChange={event => setText(event.target.value)} placeholder={`Reply to ${comment.user?.name || 'reader'}...`} /><small className={`comment-character-count${text.length >= MAX_COMMENT_LENGTH ? ' at-limit' : ''}`}>{text.length}/{MAX_COMMENT_LENGTH} characters</small><button className="button button-primary">Post reply</button><button type="button" className="table-button" onClick={() => setReplyTo(null)}>Cancel</button></form>}
       {replies.map(reply => renderComment(reply, depth + 1))}
     </div>;
   };
@@ -677,7 +686,7 @@ function BlogDetails({ user }) {
       {notice && <div className="notice success">{notice}</div>}
       <section className="comments">
         <h2>Conversation · {engagement.commentCount}</h2>
-        <form onSubmit={event => submitComment(event)}><textarea value={text} onChange={event => setText(event.target.value)} placeholder="Share a thoughtful response..." /><button className="button button-primary" type="submit">Post comment</button></form>
+        <form onSubmit={event => submitComment(event)}><textarea value={text} maxLength={MAX_COMMENT_LENGTH} onChange={event => setText(event.target.value)} placeholder="Share a thoughtful response..." /><small className={`comment-character-count${text.length >= MAX_COMMENT_LENGTH ? ' at-limit' : ''}`}>{text.length}/{MAX_COMMENT_LENGTH} characters</small><button className="button button-primary" type="submit" disabled={!text.trim()}>Post comment</button></form>
         {topLevelComments.map(comment => renderComment(comment))}
       </section>
       {related.length > 0 && <section className="related-stories"><h2>Related stories</h2><div className="blog-grid">{related.map(item => <BlogCard key={item._id} blog={item} />)}</div></section>}
