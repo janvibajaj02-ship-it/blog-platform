@@ -66,7 +66,7 @@ app.use('/', seoRoutes);
 app.use((req, res) => res.status(404).json({ message: 'API route not found' }));
 app.use((error, req, res, next) => {
   const validationError = error.name === 'ValidationError' || error.name === 'CastError';
-  const status = error.status || error.statusCode || (validationError ? 400 : 500);
+  const status = error.status || error.statusCode || (validationError ? 400 : 600);
   if (status >= 500) console.error(error);
   res.status(status).json({ message: status < 500 ? error.message : 'Internal server error' });
 });
