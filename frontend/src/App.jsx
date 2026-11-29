@@ -3,6 +3,7 @@ import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import { ArrowRight, Bell, Bookmark as BookmarkIcon, Check, Eye, EyeOff, Feather, Heart, LogOut, Menu, Search, Share2, UserRound } from 'lucide-react';
 import GithubSlugger from 'github-slugger';
+import DictionaryLookup from './DictionaryLookup.jsx';
 
 const MarkdownContent = lazy(() => import('./MarkdownContent.jsx'));
 
@@ -542,6 +543,7 @@ function BlogDetails({ user }) {
   const [text, setText] = useState('');
   const [engagement, setEngagement] = useState({ likeCount: 0, commentCount: 0, liked: false, bookmarked: false });
   const [related, setRelated] = useState([]);
+  const [dictionaryWord, setDictionaryWord] = useState('');
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
@@ -630,6 +632,10 @@ function BlogDetails({ user }) {
       await loadComments(blog._id);
     } catch (error) { setError(error.response?.data?.message || 'Unable to delete comment'); }
   };
+  const openDictionaryLookup = event => {
+    const wordButton = event.target instanceof Element ? event.target.closest('[data-word]') : null;
+    if (wordButton && event.currentTarget.contains(wordButton)) setDictionaryWord(wordButton.dataset.word);
+  };
   const blog = storyResult.id === id ? storyResult.blog : null;
   usePageMetadata({
     title: blog ? `${blog.title} | The Thought Journal` : 'Story | The Thought Journal',
@@ -660,7 +666,8 @@ function BlogDetails({ user }) {
       {blog.coverImage && <img className="article-cover" src={blog.coverImage} alt={blog.title} />}
       {blog.tags?.length > 0 && <div className="article-tags">{blog.tags.map(tag => <Link key={tag} to={`/tags/${encodeURIComponent(tag)}`}>#{tag}</Link>)}</div>}
       {headings.length > 0 && <nav className="table-of-contents" aria-label="Table of contents"><h2>In this story</h2><ol>{headings.map(heading => <li className={heading.level === 3 ? 'toc-subheading' : ''} key={heading.id}><a href={`#${heading.id}`}>{heading.title}</a></li>)}</ol></nav>}
-      <article className="article-body"><Suspense fallback={<p className="empty">Loading story content...</p>}><MarkdownContent content={blog.content} /></Suspense></article>
+      <article className="article-body" onClick={openDictionaryLookup}><Suspense fallback={<p className="empty">Loading story content...</p>}><MarkdownContent content={blog.content} dictionaryWords /></Suspense></article>
+      {dictionaryWord && <DictionaryLookup key={dictionaryWord} word={dictionaryWord} onClose={() => setDictionaryWord('')} />}
       <div className="article-actions">
         <button className={engagement.liked ? 'active' : ''} onClick={toggleLike}><Heart size={16} /> {engagement.liked ? 'Liked' : 'Like'} · {engagement.likeCount}</button>
         <button className={engagement.bookmarked ? 'active' : ''} onClick={toggleBookmark}><BookmarkIcon size={16} /> {engagement.bookmarked ? 'Saved' : 'Bookmark'}</button>
@@ -962,7 +969,10 @@ function AuthorDashboard() {
         </label>
         <label className="upload-field">Cover image (JPG, PNG or WebP, max 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadCover} /></label>
         {form.coverImage && <img className="cover-preview" src={form.coverImage} alt="Selected cover" />}
-        <textarea value={form.content} onChange={event => updateForm('content', event.target.value)} placeholder="Write in Markdown: use # for headings, **bold**, *italic*, or - for lists." required />
+        <div className="editor-writing-tools">
+          <textarea value={form.content} onChange={event => updateForm('content', event.target.value)} placeholder="Write in Markdown: use # for headings, **bold**, *italic*, or - for lists." required />
+          <DictionaryLookup searchable />
+        </div>
         <small className="autosave-status" role="status">{autoSaveStatus || 'Draft auto-save starts after title, description, and content are filled.'}</small>
         <div className="editor-actions">
           <button className="button button-ghost" type="button" onClick={() => setPreview(!preview)}>{preview ? 'Hide preview' : 'Preview'}</button>

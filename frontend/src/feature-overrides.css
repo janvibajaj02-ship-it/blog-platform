@@ -297,6 +297,118 @@
   box-shadow: 0 14px 36px rgba(27, 44, 35, .18);
 }
 
+.dictionary-panel {
+  border: 1px solid #dfded5;
+  border-radius: 8px;
+  background: #fff;
+  padding: 16px;
+  box-shadow: 0 10px 28px rgba(27, 44, 35, .12);
+}
+
+.reader-dictionary {
+  position: fixed;
+  z-index: 60;
+  right: 20px;
+  bottom: 20px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+.dictionary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dictionary-close {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #53665a;
+  cursor: pointer;
+}
+
+.dictionary-search {
+  display: flex;
+  gap: 8px;
+}
+
+.dictionary-search input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d9dcd4;
+  padding: 10px;
+}
+
+.dictionary-search .button {
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.dictionary-word {
+  display: inline;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  text-decoration: underline dotted #b26f4a;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.dictionary-word:hover,
+.dictionary-word:focus-visible {
+  color: #b26f4a;
+}
+
+.dictionary-hint,
+.dictionary-error,
+.dictionary-result p {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.dictionary-error {
+  color: #9c3434;
+}
+
+.dictionary-result small,
+.dictionary-disclosure {
+  color: #7b847f;
+  font-size: 11px;
+}
+
+.dictionary-word-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 !important;
+  font-size: 17px !important;
+  font-weight: 700;
+}
+
+.dictionary-disclosure {
+  display: block;
+  margin-top: 12px;
+}
+
+.editor-writing-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.editor-writing-tools .dictionary-panel {
+  box-shadow: none;
+}
+
 .notification-panel-header {
   display: flex;
   align-items: center;
@@ -377,5 +489,11 @@
   .notification-panel {
     right: auto;
     left: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .editor-writing-tools {
+    grid-template-columns: 1fr;
   }
 }

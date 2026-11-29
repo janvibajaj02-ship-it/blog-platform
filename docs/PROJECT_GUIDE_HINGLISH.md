@@ -45,12 +45,14 @@ npm run lint --prefix frontend
 ## 4. Roles aur auth flow
 
 - **Reader:** stories read/search karta hai; login ke baad like, comment, reply aur bookmark kar sakta hai.
-- **Author:** Reader features ke saath apni stories create/edit/delete karta hai, Education, Travel, Technology jaise suggested blog types select karta hai ya custom type enter karta hai, drafts save/auto-save karta hai aur approval ke liye submit karta hai. Optional local date/time dene par admin approval ke baad story schedule hoti hai; admin approval schedule ke baad mile to story turant public hoti hai.
+- **Author:** Reader features ke saath apni stories create/edit/delete karta hai, Education, Travel, Technology jaise suggested blog types select karta hai ya custom type enter karta hai, drafts save/auto-save karta hai aur approval ke liye submit karta hai. Writing editor ke side panel mein English word ka dictionary lookup aur Hindi meaning dekh sakta hai. Optional local date/time dene par admin approval ke baad story schedule hoti hai; admin approval schedule ke baad mile to story turant public hoti hai.
 - **Admin:** configured backend account se login karke users, roles, blogs, comments aur categories manage karta hai.
 
 Registration par password bcrypt se hash hota hai. Login ke baad JWT `HttpOnly` cookie mein rakha jata hai; JavaScript `localStorage` mein token nahi rakhta. Har protected API token ke saath current MongoDB user/role bhi verify karti hai.
 
 Navbar notification inbox mein admins ko author story review submit kare to alert milta hai; approve hone par author ko admin ke naam ke saath approval alert aur us author ko follow karne wale active readers ko story public hone par new-story alert milta hai. Rejected story par author ko rejection alert milta hai. Readers public author profile se follow/unfollow kar sakte hain aur Reader dashboard mein apni followed authors list manage kar sakte hain. Users sirf apni notifications dekh aur read-mark kar sakte hain; unread count har 30 seconds mein refresh hota hai. Profile photo upload/save karne ke baad navbar avatar update hota hai.
+
+Published story mein English words clickable hote hain; click karne par English definition aur us definition ka Hindi translation dictionary panel mein dikhta hai. Author editor mein bhi word search panel available hai. Browser selected word ko public dictionary service aur wahan se mili definition ko public translation service bhejta hai; story ya draft content nahi bheja jata. Is feature ke liye internet connection zaroori hai, aur service unavailable ho to error user ko dikhaya jata hai.
 
 Scheduled stories `scheduled` state mein private rehti hain. Backend startup par aur har 30 seconds mein due, admin-approved stories check karta hai; due time par story public hoti hai aur followers ko notification milti hai. Schedule input browser ke local time zone mein hai, database mein UTC date store hoti hai.
 
