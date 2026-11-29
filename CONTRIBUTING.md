@@ -14,6 +14,17 @@ Thanks for considering a contribution.
 1. Install Node.js 20+ and npm.
 2. Follow the local setup instructions in `README.md`.
 3. Run the backend and frontend in separate terminals.
+4. For shared development data, copy the MongoDB Atlas connection details privately from the repository maintainer. Do not paste database credentials into commits, issues, chat screenshots, or Pull Requests.
+5. Copy `backend/.env.example` to `backend/.env` and set a separate local `JWT_SECRET`. Shared MongoDB data is real persisted application data, so test destructive operations against an isolated database or confirm with the team before deleting records.
+
+## Git identity
+
+Configure Git with the email address connected to your GitHub account so your commits are attributed to you:
+
+```sh
+git config user.name "Your GitHub Name"
+git config user.email "your-github-email@example.com"
+```
 
 ## Branch and change workflow
 
