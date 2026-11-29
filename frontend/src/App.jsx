@@ -291,9 +291,12 @@ function Navbar({ user, setUser }) {
   );
 }
 
+function getWordCount(content = '') {
+  return content.trim().split(/\s+/).filter(Boolean).length;
+}
+
 function getReadingMinutes(content = '') {
-  const wordCount = content.trim().split(/\s+/).filter(Boolean).length;
-  return Math.max(1, Math.ceil(wordCount / 200));
+  return Math.max(1, Math.ceil(getWordCount(content) / 200));
 }
 
 function BlogCard({ blog }) {
@@ -777,6 +780,8 @@ function AuthorDashboard() {
   const autoSaveInFlight = useRef(false);
   const lastAutoSavedForm = useRef('');
   const formRef = useRef(form);
+  const wordCount = getWordCount(form.content);
+  const readingMinutes = wordCount ? getReadingMinutes(form.content) : 0;
   const loadBlogs = useCallback(() => {
     api.get('/blogs/mine').then(({ data }) => {
       setStats(data.stats);
@@ -982,6 +987,7 @@ function AuthorDashboard() {
           <textarea value={form.content} onChange={event => updateForm('content', event.target.value)} placeholder="Write in Markdown: use # for headings, **bold**, *italic*, or - for lists." required />
           <DictionaryLookup searchable />
         </div>
+        <div className="editor-content-stats"><span>{wordCount} words</span><span>{readingMinutes} min estimated read</span></div>
         <small className="autosave-status" role="status">{autoSaveStatus || 'Draft auto-save starts after title, description, and content are filled.'}</small>
         <div className="editor-actions">
           <button className="button button-ghost" type="button" onClick={() => setPreview(!preview)}>{preview ? 'Hide preview' : 'Preview'}</button>

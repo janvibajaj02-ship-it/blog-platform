@@ -554,3 +554,13 @@ select:focus-visible {
   color: #9c3434;
   font-weight: 700;
 }
+
+.editor-content-stats {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: -6px;
+  color: #59665d;
+  font-size: 13px;
+}
