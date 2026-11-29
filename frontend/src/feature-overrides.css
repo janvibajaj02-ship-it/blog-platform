@@ -497,3 +497,49 @@
     grid-template-columns: 1fr;
   }
 }
+
+.eyebrow,
+.category,
+.hero-copy h1 em,
+.navbar .logo strong,
+.nav-links > a:not(.button):hover,
+.dictionary-word:hover,
+.dictionary-word:focus-visible {
+  color: #87502f;
+}
+
+.site-footer .logo strong {
+  color: #f1c7a6;
+}
+
+.hero-copy > p,
+.card-content p,
+.article-description,
+.article-author,
+.card-meta,
+.auth-card > p,
+.password-help,
+.empty,
+.stat-card span,
+.table-row small,
+.editor-field small,
+.auth-divider,
+.dictionary-result small,
+.dictionary-disclosure,
+.notification-item small,
+.notification-empty {
+  color: #59665d;
+}
+
+.notification-badge {
+  background: #87502f;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #87502f;
+  outline-offset: 3px;
+}
