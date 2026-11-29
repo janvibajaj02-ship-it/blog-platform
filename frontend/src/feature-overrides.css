@@ -565,6 +565,16 @@ select:focus-visible {
   font-size: 13px;
 }
 
+.editor-character-field > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.editor-character-field small {
+  font-variant-numeric: tabular-nums;
+}
+
 .reading-progress {
   position: fixed;
   z-index: 110;

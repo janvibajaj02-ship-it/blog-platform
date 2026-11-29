@@ -13,6 +13,8 @@ const api = axios.create({
 });
 const currentYear = new Date().getFullYear();
 const MAX_COMMENT_LENGTH = 1000;
+const MAX_STORY_TITLE_LENGTH = 140;
+const MAX_STORY_DESCRIPTION_LENGTH = 300;
 
 function toLocalDateTimeInput(value) {
   if (!value) return '';
@@ -1005,8 +1007,8 @@ function AuthorDashboard() {
       {message && <div className={`notice ${messageType}`}>{message}</div>}
       <form className="editor" onSubmit={event => save(event, 'draft')}>
         <h2>{editingId ? 'Edit your story' : 'Create a new story'}</h2>
-        <input value={form.title} onChange={event => updateForm('title', event.target.value)} placeholder="Story title" maxLength="140" required />
-        <input value={form.description} onChange={event => updateForm('description', event.target.value)} placeholder="Short description" maxLength="300" required />
+        <label className="editor-field editor-character-field"><span>Story title <small>{form.title.length}/{MAX_STORY_TITLE_LENGTH}</small></span><input value={form.title} onChange={event => updateForm('title', event.target.value)} placeholder="Story title" maxLength={MAX_STORY_TITLE_LENGTH} required /></label>
+        <label className="editor-field editor-character-field"><span>Short description <small>{form.description.length}/{MAX_STORY_DESCRIPTION_LENGTH}</small></span><input value={form.description} onChange={event => updateForm('description', event.target.value)} placeholder="Short description" maxLength={MAX_STORY_DESCRIPTION_LENGTH} required /></label>
         <label className="editor-field">Blog type
           <input list="blog-type-options" value={form.category} onChange={event => updateForm('category', event.target.value)} placeholder="e.g. Technology, Travel, Food" maxLength="80" required />
           <datalist id="blog-type-options">{[...new Set(['General', ...categories.map(category => category.name)])].map(category => <option key={category} value={category} />)}</datalist>
