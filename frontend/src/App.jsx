@@ -1430,12 +1430,42 @@ function Profile({ user, setUser }) {
 function Bookmarks() {
   const [blogs, setBlogs] = useState([]);
   const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   useEffect(() => {
     api.get('/bookmarks')
       .then(({ data }) => setBlogs(data.bookmarks))
       .catch(requestError => setError(requestError.response?.data?.message || 'Unable to load bookmarks'));
   }, []);
-  return <main className="page-shell"><div className="page-heading"><span className="eyebrow">SAVED STORIES</span><h1>My bookmarks</h1></div>{error ? <div className="notice error">{error}</div> : blogs.length ? <div className="blog-grid">{blogs.map(blog => <BlogCard key={blog._id} blog={blog} />)}</div> : <p className="empty">You haven't bookmarked any blogs yet.</p>}</main>;
+  const categories = [...new Set(blogs.map(blog => blog.category).filter(Boolean))].sort((left, right) => left.localeCompare(right));
+  const normalizedSearch = searchTerm.trim().toLowerCase();
+  const filteredBlogs = blogs.filter(blog => {
+    const matchesCategory = categoryFilter === 'all' || blog.category === categoryFilter;
+    const searchableText = [blog.title, blog.description, blog.category, ...(blog.tags || [])].join(' ').toLowerCase();
+    return matchesCategory && searchableText.includes(normalizedSearch);
+  });
+  return (
+    <main className="page-shell">
+      <div className="page-heading"><span className="eyebrow">SAVED STORIES</span><h1>My bookmarks</h1></div>
+      {error
+        ? <div className="notice error">{error}</div>
+        : blogs.length
+          ? <>
+            <div className="filter-bar bookmark-filters">
+              <label className="search-box"><Search size={16} aria-hidden="true" /><input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Search saved stories" aria-label="Search saved stories" /></label>
+              <select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} aria-label="Filter bookmarks by category">
+                <option value="all">All categories</option>
+                {categories.map(category => <option key={category} value={category}>{category}</option>)}
+              </select>
+            </div>
+            <p className="bookmark-result-count">{filteredBlogs.length} of {blogs.length} saved stories</p>
+            {filteredBlogs.length
+              ? <div className="blog-grid">{filteredBlogs.map(blog => <BlogCard key={blog._id} blog={blog} />)}</div>
+              : <p className="empty">No saved stories match your search and category.</p>}
+          </>
+          : <p className="empty">You haven't bookmarked any blogs yet.</p>}
+    </main>
+  );
 }
 
 function ReadingHistory() {

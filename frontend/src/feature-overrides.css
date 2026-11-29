@@ -578,6 +578,12 @@ select:focus-visible {
   padding: 0 10px;
 }
 
+.bookmark-result-count {
+  margin: -20px 0 24px;
+  color: #59665d;
+  font-size: 13px;
+}
+
 .editor-content-stats {
   display: flex;
   justify-content: flex-end;
