@@ -806,6 +806,7 @@ function AuthorDashboard() {
   const [messageType, setMessageType] = useState('success');
   const [stats, setStats] = useState(null);
   const [blogs, setBlogs] = useState([]);
+  const [blogStatusFilter, setBlogStatusFilter] = useState('all');
   const [categories, setCategories] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [draftId, setDraftId] = useState(null);
@@ -984,8 +985,20 @@ function AuthorDashboard() {
       ? current.filter(selectedId => selectedId !== blogId)
       : [...current, blogId]);
   };
+  const filteredBlogs = blogs.filter(blog => {
+    if (blogStatusFilter === 'draft') return blog.status === 'draft';
+    if (blogStatusFilter === 'pending') return blog.status !== 'draft' && blog.approvalStatus === 'pending';
+    if (blogStatusFilter === 'published') return blog.status === 'published' && blog.approvalStatus === 'approved';
+    if (blogStatusFilter === 'scheduled') return blog.status === 'scheduled';
+    if (blogStatusFilter === 'rejected') return blog.approvalStatus === 'rejected';
+    return true;
+  });
+  const filteredBlogIds = filteredBlogs.map(blog => blog._id);
+  const allFilteredSelected = filteredBlogIds.length > 0 && filteredBlogIds.every(blogId => selectedBlogIds.includes(blogId));
   const toggleAllBlogs = () => {
-    setSelectedBlogIds(selectedBlogIds.length === blogs.length ? [] : blogs.map(blog => blog._id));
+    setSelectedBlogIds(current => allFilteredSelected
+      ? current.filter(blogId => !filteredBlogIds.includes(blogId))
+      : [...new Set([...current, ...filteredBlogIds])]);
   };
   const applyBulkAction = async action => {
     if (!selectedBlogIds.length) return;
@@ -1035,7 +1048,36 @@ function AuthorDashboard() {
         </div>
       </form>
       {preview && <article className="article-preview"><span className="category">{form.category}</span><h2>{form.title || 'Your story title'}</h2><p>{form.description || 'Your short description will appear here.'}</p>{form.coverImage && <img src={form.coverImage} alt="" />}<Suspense fallback={<p>Loading Markdown preview...</p>}><MarkdownContent content={form.content || 'Your story preview will appear here.'} /></Suspense></article>}
-      <section className="management-section"><h2>My stories</h2>{blogs.length ? <><div className="bulk-actions"><label><input type="checkbox" checked={selectedBlogIds.length === blogs.length} onChange={toggleAllBlogs} /> Select all</label><button className="button button-ghost" disabled={!selectedBlogIds.length || autoSaving} onClick={() => applyBulkAction('submit')}>Submit selected for approval</button><button className="button button-danger" disabled={!selectedBlogIds.length || autoSaving} onClick={() => applyBulkAction('delete')}>Delete selected</button><span>{selectedBlogIds.length} selected</span></div><div className="data-table"><div className="table-row table-head story-row"><span>Select</span><strong>Title</strong><strong>Status</strong><strong>Actions</strong></div>{blogs.map(blog => <div className="table-row story-row" key={blog._id}><label aria-label={`Select ${blog.title}`}><input type="checkbox" checked={selectedBlogIds.includes(blog._id)} onChange={() => toggleBlogSelection(blog._id)} /></label><span>{blog.title}</span><span>{blog.status} · {blog.approvalStatus}{blog.scheduledAt && blog.status === 'scheduled' && <small>Scheduled {new Date(blog.scheduledAt).toLocaleString()}</small>}{blog.publishedAt && <small>Published {new Date(blog.publishedAt).toLocaleDateString()}</small>}</span><span><button className="table-button" onClick={() => edit(blog)}>Edit</button>{(blog.status === 'draft' || blog.approvalStatus === 'rejected') && <button className="table-button" onClick={() => publishExisting(blog)}>Submit for approval</button>}<button className="table-button danger" onClick={() => remove(blog)}>Delete</button></span></div>)}</div></> : <p className="empty">You have not created any stories yet.</p>}</section>
+      <section className="management-section">
+        <h2>My stories</h2>
+        {blogs.length ? <>
+          <label className="story-status-filter">Filter stories
+            <select value={blogStatusFilter} onChange={event => { setBlogStatusFilter(event.target.value); setSelectedBlogIds([]); }}>
+              <option value="all">All stories</option>
+              <option value="draft">Drafts</option>
+              <option value="pending">Pending review</option>
+              <option value="published">Published</option>
+              <option value="scheduled">Scheduled</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </label>
+          <div className="bulk-actions">
+            <label><input type="checkbox" checked={allFilteredSelected} onChange={toggleAllBlogs} disabled={!filteredBlogs.length} /> Select visible</label>
+            <button className="button button-ghost" disabled={!selectedBlogIds.length || autoSaving} onClick={() => applyBulkAction('submit')}>Submit selected for approval</button>
+            <button className="button button-danger" disabled={!selectedBlogIds.length || autoSaving} onClick={() => applyBulkAction('delete')}>Delete selected</button>
+            <span>{selectedBlogIds.length} selected</span>
+          </div>
+          {filteredBlogs.length ? <div className="data-table">
+            <div className="table-row table-head story-row"><span>Select</span><strong>Title</strong><strong>Status</strong><strong>Actions</strong></div>
+            {filteredBlogs.map(blog => <div className="table-row story-row" key={blog._id}>
+              <label aria-label={`Select ${blog.title}`}><input type="checkbox" checked={selectedBlogIds.includes(blog._id)} onChange={() => toggleBlogSelection(blog._id)} /></label>
+              <span>{blog.title}</span>
+              <span>{blog.status} · {blog.approvalStatus}{blog.scheduledAt && blog.status === 'scheduled' && <small>Scheduled {new Date(blog.scheduledAt).toLocaleString()}</small>}{blog.publishedAt && <small>Published {new Date(blog.publishedAt).toLocaleDateString()}</small>}</span>
+              <span><button className="table-button" onClick={() => edit(blog)}>Edit</button>{(blog.status === 'draft' || blog.approvalStatus === 'rejected') && <button className="table-button" onClick={() => publishExisting(blog)}>Submit for approval</button>}<button className="table-button danger" onClick={() => remove(blog)}>Delete</button></span>
+            </div>)}
+          </div> : <p className="empty">No stories match this status.</p>}
+        </> : <p className="empty">You have not created any stories yet.</p>}
+      </section>
     </main>
   );
 }

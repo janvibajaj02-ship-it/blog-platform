@@ -575,6 +575,23 @@ select:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+.story-status-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  color: #59665d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.story-status-filter select {
+  min-height: 42px;
+  border: 1px solid #d9dcd4;
+  background: #fff;
+  padding: 0 12px;
+}
+
 .reading-progress {
   position: fixed;
   z-index: 110;
