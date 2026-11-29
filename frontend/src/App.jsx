@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowRight, Bell, Bookmark as BookmarkIcon, Check, Eye, EyeOff, Feather, Heart, LogOut, Menu, Search, Share2, UserRound } from 'lucide-react';
+import { ArrowRight, Bell, Bookmark as BookmarkIcon, Check, ChevronUp, Eye, EyeOff, Feather, Heart, LogOut, Menu, Search, Share2, UserRound } from 'lucide-react';
 import GithubSlugger from 'github-slugger';
 import DictionaryLookup from './DictionaryLookup.jsx';
 
@@ -684,6 +684,10 @@ function BlogDetails({ user }) {
     const wordButton = event.target instanceof Element ? event.target.closest('[data-word]') : null;
     if (wordButton && event.currentTarget.contains(wordButton)) setDictionaryWord(wordButton.dataset.word);
   };
+  const scrollToTop = () => {
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  };
   const blog = storyResult.id === id ? storyResult.blog : null;
   usePageMetadata({
     title: blog ? `${blog.title} | The Thought Journal` : 'Story | The Thought Journal',
@@ -731,6 +735,7 @@ function BlogDetails({ user }) {
       </div>
       {error && <div className="notice error">{error}</div>}
       {notice && <div className="notice success">{notice}</div>}
+      {readingProgress > 5 && <button className="back-to-top" type="button" onClick={scrollToTop} aria-label="Back to top"><ChevronUp size={20} /><span>Top</span></button>}
       <section className="comments">
         <div className="comments-heading">
           <h2>Conversation · {engagement.commentCount}</h2>
