@@ -17,7 +17,7 @@ The Thought Journal is a MERN blog and reading platform built with React, Expres
 - Signed-in users see their profile image (or a profile icon) and a private notification inbox in the navbar.
 - Administrator dashboard for platform statistics, searchable users, role/status management, user deletion, stories, comments, categories, and contact messages.
 - Session revocation across devices and password-confirmed account deactivation.
-- Password reset emails when SMTP settings are configured.
+- Password reset emails when SMTP seettings are configured.
 - Article title, canonical URL, description, Open Graph, and Twitter metadata update for public stories. Markdown is rendered without enabling raw HTML; code blocks are highlighted.
 - `/sitemap.xml`, `/robots.txt`, and `/api/seo/sitemap.xml` expose crawl metadata. Public feed, tags, categories, comments, and sitemap responses have cache headers; Express response compression is enabled.
 
