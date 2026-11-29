@@ -546,6 +546,7 @@ function BlogDetails({ user }) {
   const { id } = useParams();
   const [storyResult, setStoryResult] = useState({ id: null, blog: null, error: '' });
   const [comments, setComments] = useState([]);
+  const [commentSort, setCommentSort] = useState('newest');
   const [text, setText] = useState('');
   const [engagement, setEngagement] = useState({ likeCount: 0, commentCount: 0, liked: false, bookmarked: false });
   const [related, setRelated] = useState([]);
@@ -694,10 +695,15 @@ function BlogDetails({ user }) {
   });
   if (!blog) return <main className="page-shell"><p className="empty">{(storyResult.id === id && storyResult.error) || 'Loading story...'}</p></main>;
   const topLevelComments = comments.filter(comment => !comment.parentComment);
+  const sortComments = items => [...items].sort((left, right) => {
+    const difference = new Date(left.createdAt || 0).getTime() - new Date(right.createdAt || 0).getTime();
+    return commentSort === 'oldest' ? difference : -difference;
+  });
+  const sortedTopLevelComments = sortComments(topLevelComments);
   const headings = getMarkdownHeadings(blog.content);
   const readingMinutes = getReadingMinutes(blog.content);
   const renderComment = (comment, depth = 0) => {
-    const replies = comments.filter(reply => reply.parentComment === comment._id);
+    const replies = sortComments(comments.filter(reply => reply.parentComment === comment._id));
     return <div className={depth ? 'comment-reply' : 'comment'} key={comment._id} style={depth ? { marginLeft: `${Math.min(depth * 18, 72)}px` } : undefined}>
       {editing?._id === comment._id
         ? <form onSubmit={event => saveCommentEdit(event, comment._id)}><textarea value={editing.text} maxLength={MAX_COMMENT_LENGTH} onChange={event => setEditing({ ...editing, text: event.target.value })} /><small className={`comment-character-count${editing.text.length >= MAX_COMMENT_LENGTH ? ' at-limit' : ''}`}>{editing.text.length}/{MAX_COMMENT_LENGTH} characters</small><button className="table-button">Save</button><button type="button" className="table-button" onClick={() => setEditing(null)}>Cancel</button></form>
@@ -726,9 +732,17 @@ function BlogDetails({ user }) {
       {error && <div className="notice error">{error}</div>}
       {notice && <div className="notice success">{notice}</div>}
       <section className="comments">
-        <h2>Conversation · {engagement.commentCount}</h2>
+        <div className="comments-heading">
+          <h2>Conversation · {engagement.commentCount}</h2>
+          <label className="comments-sort">Sort comments
+            <select value={commentSort} onChange={event => setCommentSort(event.target.value)}>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+          </label>
+        </div>
         <form onSubmit={event => submitComment(event)}><textarea value={text} maxLength={MAX_COMMENT_LENGTH} onChange={event => setText(event.target.value)} placeholder="Share a thoughtful response..." /><small className={`comment-character-count${text.length >= MAX_COMMENT_LENGTH ? ' at-limit' : ''}`}>{text.length}/{MAX_COMMENT_LENGTH} characters</small><button className="button button-primary" type="submit" disabled={!text.trim()}>Post comment</button></form>
-        {topLevelComments.map(comment => renderComment(comment))}
+        {sortedTopLevelComments.map(comment => renderComment(comment))}
       </section>
       {related.length > 0 && <section className="related-stories"><h2>Related stories</h2><div className="blog-grid">{related.map(item => <BlogCard key={item._id} blog={item} />)}</div></section>}
     </main>

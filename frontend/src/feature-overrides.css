@@ -555,6 +555,29 @@ select:focus-visible {
   font-weight: 700;
 }
 
+.comments-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.comments-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #59665d;
+  font-size: 13px;
+}
+
+.comments-sort select {
+  min-height: 40px;
+  border: 1px solid #d9dcd4;
+  background: #fff;
+  padding: 0 10px;
+}
+
 .editor-content-stats {
   display: flex;
   justify-content: flex-end;
