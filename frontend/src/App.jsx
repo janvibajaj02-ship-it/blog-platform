@@ -289,7 +289,13 @@ function Navbar({ user, setUser }) {
   );
 }
 
+function getReadingMinutes(content = '') {
+  const wordCount = content.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(wordCount / 200));
+}
+
 function BlogCard({ blog }) {
+  const readingMinutes = getReadingMinutes(blog.content || '');
   return (
     <article className="blog-card">
       <Link className="card-image" to={`/blog/${blog.slug || blog._id}`}>
@@ -300,7 +306,7 @@ function BlogCard({ blog }) {
         <Link to={`/blog/${blog.slug || blog._id}`}><h3>{blog.title}</h3></Link>
         <p>{blog.description}</p>
         {blog.tags?.length > 0 && <div className="card-tags">{blog.tags.slice(0, 3).map(tag => <Link key={tag} to={`/tags/${encodeURIComponent(tag)}`}>#{tag}</Link>)}</div>}
-        <div className="card-meta"><Link to={`/authors/${blog.author?.username || ''}`}>{blog.author?.name || 'The Thought Journal'}</Link><span>{new Date(blog.publishedAt || blog.createdAt).toLocaleDateString()}</span></div>
+        <div className="card-meta"><Link to={`/authors/${blog.author?.username || ''}`}>{blog.author?.name || 'The Thought Journal'}</Link><span>{readingMinutes} min read</span><span>{new Date(blog.publishedAt || blog.createdAt).toLocaleDateString()}</span></div>
       </div>
     </article>
   );
@@ -636,8 +642,7 @@ function BlogDetails({ user }) {
   if (!blog) return <main className="page-shell"><p className="empty">{(storyResult.id === id && storyResult.error) || 'Loading story...'}</p></main>;
   const topLevelComments = comments.filter(comment => !comment.parentComment);
   const headings = getMarkdownHeadings(blog.content);
-  const wordCount = blog.content.trim().split(/\s+/).filter(Boolean).length;
-  const readingMinutes = Math.max(1, Math.ceil(wordCount / 200));
+  const readingMinutes = getReadingMinutes(blog.content);
   const renderComment = (comment, depth = 0) => {
     const replies = comments.filter(reply => reply.parentComment === comment._id);
     return <div className={depth ? 'comment-reply' : 'comment'} key={comment._id} style={depth ? { marginLeft: `${Math.min(depth * 18, 72)}px` } : undefined}>
