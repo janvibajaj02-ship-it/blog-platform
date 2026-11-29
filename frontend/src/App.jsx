@@ -548,10 +548,12 @@ function BlogDetails({ user }) {
   const [engagement, setEngagement] = useState({ likeCount: 0, commentCount: 0, liked: false, bookmarked: false });
   const [related, setRelated] = useState([]);
   const [dictionaryWord, setDictionaryWord] = useState('');
+  const [readingProgress, setReadingProgress] = useState(0);
   const [replyTo, setReplyTo] = useState(null);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const articleBodyRef = useRef(null);
   const loadComments = useCallback(blogId => api.get(`/comments/${blogId}`).then(({ data }) => setComments(data.comments)), []);
   useEffect(() => {
     let active = true;
@@ -578,6 +580,37 @@ function BlogDetails({ user }) {
       });
     return () => { active = false; };
   }, [id, loadComments]);
+  useEffect(() => {
+    const articleBody = articleBodyRef.current;
+    if (!articleBody) return undefined;
+
+    let frame = 0;
+    const updateProgress = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const articleTop = window.scrollY + articleBody.getBoundingClientRect().top;
+        const viewportBottom = window.scrollY + window.innerHeight;
+        const articleHeight = articleBody.offsetHeight;
+        const progress = articleHeight
+          ? Math.min(100, Math.max(0, ((viewportBottom - articleTop) / articleHeight) * 100))
+          : 0;
+        setReadingProgress(Math.round(progress));
+      });
+    };
+
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateProgress);
+    resizeObserver?.observe(articleBody);
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress);
+    updateProgress();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      resizeObserver?.disconnect();
+      window.removeEventListener('scroll', updateProgress);
+      window.removeEventListener('resize', updateProgress);
+    };
+  }, [id, storyResult.blog]);
   const submitComment = async (e, parentComment = null) => {
     e.preventDefault();
     if (!text.trim()) return;
@@ -673,12 +706,15 @@ function BlogDetails({ user }) {
   };
   return (
     <main className="article-shell">
+      <div className="reading-progress" role="progressbar" aria-label="Story reading progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={readingProgress} aria-valuetext={`${readingProgress}%`}>
+        <span style={{ transform: `scaleX(${readingProgress / 100})` }} />
+      </div>
       <span className="category">{blog.category}</span><h1>{blog.title}</h1><p className="article-description">{blog.description}</p>
       <div className="article-author"><UserRound size={18} /> <Link to={`/authors/${blog.author?.username}`}>{blog.author?.name}</Link> · {new Date(blog.publishedAt || blog.createdAt).toLocaleDateString()} · {readingMinutes} min read · {blog.views} views</div>
       {blog.coverImage && <img className="article-cover" src={blog.coverImage} alt={blog.title} />}
       {blog.tags?.length > 0 && <div className="article-tags">{blog.tags.map(tag => <Link key={tag} to={`/tags/${encodeURIComponent(tag)}`}>#{tag}</Link>)}</div>}
       {headings.length > 0 && <nav className="table-of-contents" aria-label="Table of contents"><h2>In this story</h2><ol>{headings.map(heading => <li className={heading.level === 3 ? 'toc-subheading' : ''} key={heading.id}><a href={`#${heading.id}`}>{heading.title}</a></li>)}</ol></nav>}
-      <article className="article-body" onClick={openDictionaryLookup}><Suspense fallback={<p className="empty">Loading story content...</p>}><MarkdownContent content={blog.content} dictionaryWords /></Suspense></article>
+      <article className="article-body" ref={articleBodyRef} onClick={openDictionaryLookup}><Suspense fallback={<p className="empty">Loading story content...</p>}><MarkdownContent content={blog.content} dictionaryWords /></Suspense></article>
       {dictionaryWord && <DictionaryLookup key={dictionaryWord} word={dictionaryWord} onClose={() => setDictionaryWord('')} />}
       <div className="article-actions">
         <button className={engagement.liked ? 'active' : ''} onClick={toggleLike}><Heart size={16} /> {engagement.liked ? 'Liked' : 'Like'} · {engagement.likeCount}</button>

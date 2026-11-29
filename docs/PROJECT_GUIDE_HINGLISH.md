@@ -44,7 +44,7 @@ npm run lint --prefix frontend
 
 ## 4. Roles aur auth flow
 
-- **Reader:** stories read/search karta hai; login ke baad like, comment, reply aur bookmark kar sakta hai.
+- **Reader:** stories read/search karta hai aur article par reading progress dekh sakta hai; login ke baad like, comment, reply aur bookmark kar sakta hai.
 - **Author:** Reader features ke saath apni stories create/edit/delete karta hai, Education, Travel, Technology jaise suggested blog types select karta hai ya custom type enter karta hai, drafts save/auto-save karta hai aur approval ke liye submit karta hai. Writing editor mein live word-count/estimated reading time aur side panel dictionary lookup milta hai. Optional local date/time dene par admin approval ke baad story schedule hoti hai; admin approval schedule ke baad mile to story turant public hoti hai.
 - **Admin:** configured backend account se login karke users, roles, blogs, comments aur categories manage karta hai.
 
