@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowRight, Bell, Bookmark as BookmarkIcon, Check, ChevronUp, Eye, EyeOff, Feather, Heart, LogOut, Menu, Search, Share2, UserRound } from 'lucide-react';
+import { ArrowRight, Bell, Bookmark as BookmarkIcon, Check, ChevronUp, Eye, EyeOff, feather, Heart, LogOut, Menu, Search, Share2, UserRound } from 'lucide-react';
 import GithubSlugger from 'github-slugger';
 import DictionaryLookup from './DictionaryLookup.jsx';
 
