@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const Notification = require('../models/Notification');
 const { protect } = require('../middleware/auth');
 
-const router = express.Router();
+const router = express.Router(); 
 router.use(protect);
 
 router.get('/', async (req, res, next) => {
