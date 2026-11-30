@@ -3,7 +3,7 @@ const User = require('../models/User');
 
 exports.protect = async (req, res, next) => {
   const token = req.cookies.token || (req.headers.authorization?.startsWith('Bearer ') && req.headers.authorization.split(' ')[1]);
-  if (!token) return res.status(401).json({ message: 'Please log in' });
+  if (!token)  return res.status(401).json({ message: 'Please log in' });
   let decoded;
   try {
     decoded = jwt.verify(token, process.env.JWT_SECRET);
