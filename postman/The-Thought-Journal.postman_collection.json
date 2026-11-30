@@ -4,7 +4,9 @@
     "name": "The Thought Journal API",
     "description": "Local API requests for the main reader, author, admin, and account flows. Import into Postman and set the variables before use. Postman keeps the HTTP-only auth cookie in its cookie jar.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
-  },
+  }, 
+
+  
   "item": [
     {
       "name": "Health and public reading",
